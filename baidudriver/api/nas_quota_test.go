@@ -15,7 +15,7 @@ import (
 
 func TestNasService_Quota(t *testing.T) {
 	// 模拟成功响应
-	mockResponse := map[string]interface{}{
+	mockResponse := map[string]any{
 		"errno":      0,
 		"errmsg":     "succ",
 		"request_id": "4890482559098510375",
@@ -61,7 +61,7 @@ func TestNasService_Quota(t *testing.T) {
 }
 
 func TestNasService_Quota_WithParams(t *testing.T) {
-	mockResponse := map[string]interface{}{
+	mockResponse := map[string]any{
 		"errno":      0,
 		"errmsg":     "succ",
 		"request_id": "4890482559098510376",
@@ -108,7 +108,7 @@ func TestNasService_Quota_WithParams(t *testing.T) {
 func TestNasService_Quota_APIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"errno":  -6,
 			"errmsg": "身份验证失败",
 		})

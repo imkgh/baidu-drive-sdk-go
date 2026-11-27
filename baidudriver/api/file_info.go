@@ -400,7 +400,7 @@ func (s *FileService) CategoryList(ctx context.Context, params *CategoryListPara
 	if strings.TrimSpace(params.Category) == "" {
 		return nil, fmt.Errorf("baidupan: CategoryList category must not be empty")
 	}
-	for _, raw := range strings.Split(params.Category, ",") {
+	for raw := range strings.SplitSeq(params.Category, ",") {
 		category, err := strconv.Atoi(strings.TrimSpace(raw))
 		if err != nil {
 			return nil, fmt.Errorf("baidupan: invalid category %q", raw)

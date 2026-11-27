@@ -25,7 +25,6 @@ func TestSystemBrowserCommand(t *testing.T) {
 		{goos: "freebsd", wantName: "xdg-open", wantArgs: []string{authorizationURL}},
 	}
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.goos, func(t *testing.T) {
 			t.Parallel()
 			name, args, err := systemBrowserCommand(tc.goos, authorizationURL)

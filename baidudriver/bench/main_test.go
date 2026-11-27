@@ -179,15 +179,16 @@ type errForTest string
 func (e errForTest) Error() string { return string(e) }
 
 func TestRunBenchmark(t *testing.T) {
-	var callCount int64
+	var callCount atomic.Int64
+
 	results := runBenchmark(t.Context(), 2, 5, func(i int) *benchResult {
-		atomic.AddInt64(&callCount, 1)
+		callCount.Add(1)
 		return &benchResult{Duration: 10 * time.Millisecond, Bytes: 100}
 	})
 	if len(results) != 5 {
 		t.Errorf("len(results) = %d, want 5", len(results))
 	}
-	if got := atomic.LoadInt64(&callCount); got != 5 {
+	if got := callCount.Load(); got != 5 {
 		t.Errorf("callCount = %d, want 5", got)
 	}
 }
@@ -269,7 +270,7 @@ func newBenchTestServer(t *testing.T) *httptest.Server {
 		case "create":
 			w.Write([]byte(`{"errno":0,"fs_id":12345,"path":"/apps/test/file.bin","size":1024,"md5":"testmd5"}`))
 		case "filemetas":
-			w.Write([]byte(fmt.Sprintf(`{"errno":0,"list":[{"fs_id":12345,"path":"/apps/test/file.bin","filename":"file.bin","size":1024,"md5":"testmd5","dlink":"%s/download?param=1"}]}`, serverURL)))
+			fmt.Fprintf(w, `{"errno":0,"list":[{"fs_id":12345,"path":"/apps/test/file.bin","filename":"file.bin","size":1024,"md5":"testmd5","dlink":"%s/download?param=1"}]}`, serverURL)
 		case "filemanager":
 			w.Write([]byte(`{"errno":0,"info":[],"request_id":1}`))
 		default:
@@ -366,7 +367,7 @@ func TestBenchFileInfo_AllOperations(t *testing.T) {
 	*fileInfoPath, *fileInfoFsID = "/apps/test", 12345
 	defer func() { *fileInfoPath, *fileInfoFsID = origPath, origFSID }()
 
-	for i := 0; i < 11; i++ {
+	for i := range 11 {
 		result := benchFileInfo(context.Background(), c, 12345, i)
 		if result.Err != nil {
 			t.Fatalf("operation %d failed: %v", i, result.Err)

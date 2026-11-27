@@ -162,7 +162,6 @@ func TestExchangeAuthorizationCodeNestedDataIsAuthoritative(t *testing.T) {
 		},
 	}
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -259,7 +258,6 @@ func TestTokenRedirectURIValidation(t *testing.T) {
 		{name: "wrong callback", raw: "http://127.0.0.1:18800/other?state=" + state},
 		{name: "fragment", raw: configured + "?state=" + state + "#fragment"},
 	} {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			if got := validTokenRedirectURI(tc.raw, configured, state); got != tc.want {
@@ -331,7 +329,6 @@ func TestExchangeAuthorizationCodeXpanErrors(t *testing.T) {
 		},
 	}
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -381,7 +378,6 @@ func TestExchangeAuthorizationCodeRejectsInvalidLifetime(t *testing.T) {
 		{name: "overflow lifetime", body: fmt.Sprintf(`{"access_token":"token","expires_in":%d,"scope":"basic,netdisk"}`, maxCredentialLifetimeSeconds+1), wantMsg: "invalid expires_in"},
 	}
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -402,7 +398,8 @@ func TestExchangeAuthorizationCodeValidatesInputsAndCancellation(t *testing.T) {
 
 	endpoint, _ := url.Parse("https://pan.baidu.com/xpan/oauth/get")
 	cfg := normalizedConfig{tokenEndpoint: endpoint, httpClient: http.DefaultClient}
-	if _, err := exchangeAuthorizationCode(nil, cfg, "code", "state"); err == nil || !strings.Contains(err.Error(), "context") {
+	var nilCtx context.Context
+	if _, err := exchangeAuthorizationCode(nilCtx, cfg, "code", "state"); err == nil || !strings.Contains(err.Error(), "context") {
 		t.Fatalf("nil context error = %v", err)
 	}
 	for _, tc := range []struct{ code, state string }{

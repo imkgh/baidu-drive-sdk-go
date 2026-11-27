@@ -353,12 +353,14 @@ func runBenchmark(ctx context.Context, conc, total int, fn func(int) *benchResul
 }
 
 func runBenchmarkMeasured(ctx context.Context, conc, total int, fn func(int) *benchResult) ([]*benchResult, time.Duration) {
+	_ = ctx
+
 	results := make([]*benchResult, total)
 	sem := make(chan struct{}, conc)
 	var wg sync.WaitGroup
 
 	start := time.Now()
-	for i := 0; i < total; i++ {
+	for i := range total {
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(idx int) {
@@ -386,6 +388,8 @@ func runBenchmarkMeasured(ctx context.Context, conc, total int, fn func(int) *be
 }
 
 func benchUpload(ctx context.Context, sc *scene.Scene, client *api.Client, size int64, idx int) *benchResult {
+	_ = client
+
 	content := make([]byte, size)
 	rand.Read(content)
 
@@ -419,6 +423,8 @@ func benchUpload(ctx context.Context, sc *scene.Scene, client *api.Client, size 
 }
 
 func benchDownload(ctx context.Context, sc *scene.Scene, client *api.Client, fsID int64, idx int) *benchResult {
+	_, _ = client, idx
+
 	tmpFile, err := os.CreateTemp("", "bench_download_*")
 	if err != nil {
 		return &benchResult{Err: err}

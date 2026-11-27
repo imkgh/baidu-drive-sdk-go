@@ -17,8 +17,8 @@ func BenchmarkClientUInfoLoopback(b *testing.B) {
 	ctx := context.Background()
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+
+	for b.Loop() {
 		if _, err := c.Nas.UInfo(ctx, nil); err != nil {
 			b.Fatal(err)
 		}
@@ -36,8 +36,8 @@ func BenchmarkClientListLoopback(b *testing.B) {
 	params := &ListParams{Dir: "/bench", Limit: Ptr(20)}
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+
+	for b.Loop() {
 		if _, err := c.File.List(ctx, params); err != nil {
 			b.Fatal(err)
 		}
@@ -55,8 +55,8 @@ func BenchmarkClientPrecreateLoopback(b *testing.B) {
 	params := &PrecreateParams{Path: "/bench/file.bin", Size: 1024, BlockList: []string{"d41d8cd98f00b204e9800998ecf8427e"}}
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+
+	for b.Loop() {
 		if _, err := c.Upload.Precreate(ctx, params); err != nil {
 			b.Fatal(err)
 		}

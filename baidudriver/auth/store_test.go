@@ -92,7 +92,8 @@ func TestMemoryStoreValidationContextAndDelete(t *testing.T) {
 	if err := store.Delete(cancelled, "key"); !errors.Is(err, context.Canceled) {
 		t.Errorf("Delete(cancelled) error = %v", err)
 	}
-	if _, err := store.Load(nil, "key"); err == nil {
+	var nilCtx context.Context
+	if _, err := store.Load(nilCtx, "key"); err == nil {
 		t.Error("Load(nil context) unexpectedly succeeded")
 	}
 
@@ -115,8 +116,7 @@ func TestMemoryStoreConcurrentAccess(t *testing.T) {
 	ctx := context.Background()
 	const workers = 32
 	var wg sync.WaitGroup
-	for i := 0; i < workers; i++ {
-		i := i
+	for i := range workers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -172,7 +172,6 @@ func TestCredentialUsableScopeAndExpiry(t *testing.T) {
 		{name: "requested scope remains authoritative", credential: &Credential{AccessToken: "token", ExpiresAt: now.Add(time.Hour), Scope: "basic,netdisk", RequestedScope: "basic"}, scope: "basic,netdisk", skew: 5 * time.Minute},
 	}
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			if got := credentialUsable(tc.credential, tc.scope, tc.skew, now); got != tc.want {

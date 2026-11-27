@@ -23,6 +23,8 @@ func main() {
 }
 
 func run(getenv func(string) string, args []string) error {
+	_ = args
+
 	client, err := authclient.New(context.Background(), getenv, os.Stdout)
 	if err != nil {
 		return err

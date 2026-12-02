@@ -91,6 +91,12 @@ func Begin(ctx context.Context, cfg Config) (*Session, error) {
 		diagnosticSafeText(normalized.tokenEndpoint.EscapedPath(), 1024, normalized.appKey, normalized.secretKey),
 		diagnosticSafeText(normalized.scope, 1024, normalized.appKey, normalized.secretKey))
 
+	unlock, err := lockCredential(ctx, normalized.appKey+"\x00"+normalized.storeKey)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	storeStarted := time.Now()
 	credential, err := normalized.store.Load(ctx, normalized.storeKey)
 	if err == nil && normalized.credentialUsable(credential, time.Now()) {
@@ -131,6 +137,14 @@ func Begin(ctx context.Context, cfg Config) (*Session, error) {
 			var tokenErr *TokenError
 			if !errors.As(refreshErr, &tokenErr) || !tokenErr.rejected {
 				return nil, refreshErr
+			}
+			// Another process may have rotated the token while this request was in flight.
+			latest, err := normalized.store.Load(ctx, normalized.storeKey)
+			if err != nil && !errors.Is(err, ErrCredentialNotFound) {
+				return nil, fmt.Errorf("baidupan auth: reload credential after refresh rejection: %w", err)
+			}
+			if err == nil && normalized.credentialUsable(latest, time.Now()) {
+				return &Session{config: normalized, cached: cloneCredential(latest), startedAt: beginStarted, RedirectURI: normalized.redirectURI}, nil
 			}
 		}
 	}

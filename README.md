@@ -223,7 +223,7 @@ client := result.Client
 - 换 token 端点：`GET https://pan.baidu.com/xpan/oauth/get?method=token`，SDK 传递 `client_id`、`client_secret`、一次性 `code`、完全一致的 `redirect_uri`以及与授权请求相同的 `state`。
 - 换 token 成功响应的凭证字段位于根对象的 `data` 中：`access_token`、`refresh_token`、`expires_in`、`scope`、`authorized_paths` 和 `redirect_uri`；`errno`、`request_id`、`server_time` 等状态字段位于根对象。`Credential.RequestedScope` 保存 SDK 发起授权时申请的 scope，`Credential.Scope` 保存 `data.scope` 返回的实际授权 scope，两者不能混用。
 - 凭证存储：默认服务名为 `com.baidu.netdisk.openapi-go`，写入 macOS Keychain、Windows Credential Manager 或 Linux Secret Service。SDK 不会静默回退到明文文件；桌面凭证服务不可用时会返回错误。测试或短生命周期工具必须显式注入 `CredentialStore`。
-- 生命周期：仍有效且对应同一申请 scope 的凭证会复用；过期或临近过期时重新授权。当前版本不自动刷新、撤销 token，也不持久化应用的 `SecretKey`。
+- 生命周期：仍有效且对应同一申请 scope 的凭证会复用；过期或临近过期且存在 `refresh_token` 时，`Begin` 会先通过 `GET https://pan.baidu.com/xpan/oauth/get?method=refresh_token` 刷新，并原子保存新的 access token 和 refresh token；成功后无需浏览器授权。缺少刷新凭证或服务端明确返回刷新凭证失效（errno=20024）时重新授权；失败请求不会删除共享凭证。网络错误、服务端 5xx、响应异常或保存失败会返回错误，不会静默重新授权。SDK 不自动撤销 token，也不持久化应用的 `SecretKey`。刷新与换 token 共用 `Config.TokenEndpoint` 和 `OAuthHTTPClient`。同一进程内同一应用和存储键的 `Begin` 会串行读取和刷新；多个进程共享凭证时，调用方必须协调整个 `Begin`/`Wait` 授权流程，避免重复使用单次有效的 refresh token。刷新只在调用 `Begin` 时检查，返回的客户端不会后台定时刷新。
 
 以上默认 `code` 模式为现有调用方保留，不使用 PKCE；其换 token 请求仍使用带敏感参数的 `GET`。授权 URL、回调参数和凭证不得写入日志。
 

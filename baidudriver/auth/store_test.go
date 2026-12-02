@@ -180,3 +180,24 @@ func TestCredentialUsableScopeAndExpiry(t *testing.T) {
 		})
 	}
 }
+
+func TestCredentialScopeMatchesWithoutExpiry(t *testing.T) {
+	tests := []struct {
+		name       string
+		credential *Credential
+		want       bool
+	}{
+		{name: "nil"},
+		{name: "matching scope without token or expiry", credential: &Credential{RequestedScope: defaultScope}, want: true},
+		{name: "fallback scope", credential: &Credential{Scope: "NETDISK basic extra"}, want: true},
+		{name: "missing scope", credential: &Credential{}},
+		{name: "requested scope takes precedence", credential: &Credential{RequestedScope: "basic", Scope: defaultScope}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := credentialScopeMatches(tt.credential, defaultScope); got != tt.want {
+				t.Fatalf("credentialScopeMatches() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

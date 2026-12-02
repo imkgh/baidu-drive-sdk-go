@@ -91,6 +91,12 @@ func Begin(ctx context.Context, cfg Config) (*Session, error) {
 		diagnosticSafeText(normalized.tokenEndpoint.EscapedPath(), 1024, normalized.appKey, normalized.secretKey),
 		diagnosticSafeText(normalized.scope, 1024, normalized.appKey, normalized.secretKey))
 
+	unlock, err := lockCredential(ctx, normalized.appKey+"\x00"+normalized.storeKey)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
 	storeStarted := time.Now()
 	credential, err := normalized.store.Load(ctx, normalized.storeKey)
 	if err == nil && normalized.credentialUsable(credential, time.Now()) {
@@ -114,6 +120,33 @@ func Begin(ctx context.Context, cfg Config) (*Session, error) {
 		diagnostics.log("credential_store_load", "outcome=failed error_class=store_load store_type=%q store_key_hash=%s duration_ms=%d",
 			fmt.Sprintf("%T", normalized.store), diagnosticHash(normalized.storeKey), diagnosticDurationMS(storeStarted))
 		return nil, fmt.Errorf("baidupan auth: load stored credential: %w", err)
+	}
+
+	if credential != nil && strings.TrimSpace(credential.RefreshToken) != "" {
+		if strings.TrimSpace(credential.AccessToken) != "" && credentialScopeMatches(credential, normalized.scope) {
+			refreshed, refreshErr := refreshCredential(ctx, normalized, credential)
+			if refreshErr == nil {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				if err := normalized.store.Save(ctx, normalized.storeKey, refreshed); err != nil {
+					return nil, fmt.Errorf("baidupan auth: persist refreshed credential: %w", err)
+				}
+				return &Session{config: normalized, cached: refreshed, startedAt: beginStarted, RedirectURI: normalized.redirectURI}, nil
+			}
+			var tokenErr *TokenError
+			if !errors.As(refreshErr, &tokenErr) || !tokenErr.rejected {
+				return nil, refreshErr
+			}
+			// Another process may have rotated the token while this request was in flight.
+			latest, err := normalized.store.Load(ctx, normalized.storeKey)
+			if err != nil && !errors.Is(err, ErrCredentialNotFound) {
+				return nil, fmt.Errorf("baidupan auth: reload credential after refresh rejection: %w", err)
+			}
+			if err == nil && normalized.credentialUsable(latest, time.Now()) {
+				return &Session{config: normalized, cached: cloneCredential(latest), startedAt: beginStarted, RedirectURI: normalized.redirectURI}, nil
+			}
+		}
 	}
 
 	state, err := randomURLSafe(32)
@@ -276,6 +309,14 @@ func credentialUsable(credential *Credential, requiredScope string, skew time.Du
 	if !credential.ExpiresAt.After(now.Add(skew)) {
 		return false
 	}
+	return credentialScopeMatches(credential, requiredScope)
+}
+
+func credentialScopeMatches(credential *Credential, requiredScope string) bool {
+	if credential == nil {
+		return false
+	}
+
 	required := scopeSet(requiredScope)
 	if len(required) == 0 {
 		return true

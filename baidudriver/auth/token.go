@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -19,6 +20,7 @@ const maxCredentialLifetimeSeconds int64 = 100 * 366 * 24 * 60 * 60
 
 // TokenError reports a structured failure from the directory token endpoint.
 type TokenError struct {
+	rejected   bool
 	StatusCode int
 	Errno      int
 	Message    string
@@ -131,12 +133,20 @@ func exchangeAuthorizationCode(ctx context.Context, cfg normalizedConfig, code, 
 	query.Set("redirect_uri", cfg.redirectURI)
 	query.Set("state", state)
 	u.RawQuery = query.Encode()
+	return requestToken(ctx, cfg, u, code, state)
+}
+
+func requestToken(ctx context.Context, cfg normalizedConfig, u url.URL, code, state string) (*Credential, error) {
 	requestStarted := time.Now()
+	keys := make([]string, 0, len(u.Query()))
+	for key := range u.Query() {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
 	cfg.diagnostics.log("token_request_started", "outcome=started method=GET endpoint_host=%q endpoint_path=%q query_keys=%q client_id_length=%d client_secret_present=%t client_secret_length=%d code_length=%d state_present=%t state_length=%d redirect_uri_hash=%s",
-		diagnosticSafeText(cfg.tokenEndpoint.Host, 512, cfg.appKey, cfg.secretKey, code, state),
-		diagnosticSafeText(cfg.tokenEndpoint.EscapedPath(), 1024, cfg.appKey, cfg.secretKey, code, state),
-		"client_id,client_secret,code,method,redirect_uri,state",
-		len(cfg.appKey), cfg.secretKey != "", len(cfg.secretKey), len(code), state != "", len(state), diagnosticHash(cfg.redirectURI))
+		diagnosticSafeText(u.Host, 512, cfg.appKey, cfg.secretKey, code, state),
+		diagnosticSafeText(u.EscapedPath(), 1024, cfg.appKey, cfg.secretKey, code, state),
+		strings.Join(keys, ","), len(cfg.appKey), cfg.secretKey != "", len(cfg.secretKey), len(code), state != "", len(state), diagnosticHash(cfg.redirectURI))
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
@@ -207,6 +217,7 @@ func exchangeAuthorizationCode(ctx context.Context, cfg normalizedConfig, code, 
 		cfg.diagnostics.log("token_exchange_failed", "outcome=failed error_class=service_response http_status=%d errno=%d newno=%q request_id=%q server_time=%d message=%q duration_ms=%d",
 			response.StatusCode, envelope.Errno, safeText(newno, 256), safeText(requestID, 256), envelope.ServerTime, message, diagnosticDurationMS(requestStarted))
 		return nil, &TokenError{
+			rejected:   envelope.Errno == 20024 && (response.StatusCode == http.StatusOK || response.StatusCode == http.StatusUnauthorized),
 			StatusCode: response.StatusCode,
 			Errno:      envelope.Errno,
 			Message:    message,
@@ -351,4 +362,32 @@ func redactValues(value string, secrets ...string) string {
 		}
 	}
 	return value
+}
+
+func refreshCredential(ctx context.Context, cfg normalizedConfig, old *Credential) (*Credential, error) {
+	u := *cfg.tokenEndpoint
+	q := url.Values{}
+	q.Set("method", "refresh_token")
+	q.Set("refresh_token", old.RefreshToken)
+	q.Set("client_id", cfg.appKey)
+	q.Set("client_secret", cfg.secretKey)
+	u.RawQuery = q.Encode()
+	// Reuse response validation and redact the refresh token as a request secret.
+	credential, err := requestToken(ctx, cfg, u, old.RefreshToken, "")
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(credential.RefreshToken) == "" {
+		return nil, errors.New("baidupan auth: refresh response contains no refresh token")
+	}
+	if credential.Scope == "" {
+		credential.Scope = old.Scope
+	}
+	if credential.AuthorizedPaths == nil {
+		credential.AuthorizedPaths = append([]string(nil), old.AuthorizedPaths...)
+	}
+	if credential.RedirectURI == "" {
+		credential.RedirectURI = old.RedirectURI
+	}
+	return credential, nil
 }

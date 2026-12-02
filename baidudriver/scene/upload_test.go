@@ -44,18 +44,18 @@ func TestUploadFile_Success_SmallFile(t *testing.T) {
 				return
 			}
 			localMtimes = append(localMtimes, r.Form.Get("local_mtime"))
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"uploadid": "test-upload-id",
 				"block_list": [0],
 				"return_type": 1
-			}`)))
+			}`)
 		case "upload":
 			callOrder = append(callOrder, "upload")
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"md5": "%s"
-			}`, contentMD5)))
+			}`, contentMD5)
 		case "create":
 			callOrder = append(callOrder, "create")
 			if err := r.ParseForm(); err != nil {
@@ -64,13 +64,13 @@ func TestUploadFile_Success_SmallFile(t *testing.T) {
 				return
 			}
 			localMtimes = append(localMtimes, r.Form.Get("local_mtime"))
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"fs_id": 12345,
 				"path": "/apps/test/file.txt",
 				"size": %d,
 				"md5": "%s"
-			}`, len(content), contentMD5)))
+			}`, len(content), contentMD5)
 		default:
 			t.Errorf("unexpected method: %s", method)
 			w.WriteHeader(http.StatusBadRequest)
@@ -177,24 +177,24 @@ func TestUploadFile_MultipleSlices(t *testing.T) {
 			}`))
 		case "upload":
 			uploadedSlices++
-			w.Write([]byte(fmt.Sprintf(`{"errno": 0, "md5": "slice_md5_%d"}`, uploadedSlices)))
+			fmt.Fprintf(w, `{"errno": 0, "md5": "slice_md5_%d"}`, uploadedSlices)
 		case "create":
 			// Verify block_list in body
 			body, _ := io.ReadAll(r.Body)
 			bodyStr := string(body)
 			var vals = make(map[string][]string)
-			for _, kv := range strings.Split(bodyStr, "&") {
+			for kv := range strings.SplitSeq(bodyStr, "&") {
 				parts := strings.SplitN(kv, "=", 2)
 				if len(parts) == 2 {
 					vals[parts[0]] = append(vals[parts[0]], parts[1])
 				}
 			}
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"fs_id": 99999,
 				"path": "/apps/test/big.bin",
 				"size": %d
-			}`, len(content))))
+			}`, len(content))
 		default:
 			w.WriteHeader(http.StatusBadRequest)
 		}
@@ -290,14 +290,14 @@ func TestUploadFile_SliceRetry(t *testing.T) {
 				w.Write([]byte(`{"errno": -1, "errmsg": "server busy"}`))
 				return
 			}
-			w.Write([]byte(fmt.Sprintf(`{"errno": 0, "md5": "%s"}`, contentMD5)))
+			fmt.Fprintf(w, `{"errno": 0, "md5": "%s"}`, contentMD5)
 		case "create":
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"fs_id": 111,
 				"path": "/apps/test/retry.txt",
 				"md5": "%s"
-			}`, contentMD5)))
+			}`, contentMD5)
 		}
 	}))
 	defer ts.Close()
@@ -335,7 +335,7 @@ func TestUploadFile_WithRType(t *testing.T) {
 		switch method {
 		case "precreate":
 			body, _ := io.ReadAll(r.Body)
-			for _, kv := range strings.Split(string(body), "&") {
+			for kv := range strings.SplitSeq(string(body), "&") {
 				parts := strings.SplitN(kv, "=", 2)
 				if len(parts) == 2 && parts[0] == "rtype" {
 					precreateRType = parts[1]
@@ -348,14 +348,14 @@ func TestUploadFile_WithRType(t *testing.T) {
 				"return_type": 1
 			}`))
 		case "upload":
-			w.Write([]byte(fmt.Sprintf(`{"errno": 0, "md5": "%s"}`, contentMD5)))
+			fmt.Fprintf(w, `{"errno": 0, "md5": "%s"}`, contentMD5)
 		case "create":
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"fs_id": 222,
 				"path": "/apps/test/rtype.txt",
 				"md5": "%s"
-			}`, contentMD5)))
+			}`, contentMD5)
 		}
 	}))
 	defer ts.Close()
@@ -392,7 +392,7 @@ func TestUploadFile_BlockListMD5(t *testing.T) {
 		switch method {
 		case "precreate":
 			body, _ := io.ReadAll(r.Body)
-			for _, kv := range strings.Split(string(body), "&") {
+			for kv := range strings.SplitSeq(string(body), "&") {
 				parts := strings.SplitN(kv, "=", 2)
 				if len(parts) == 2 && parts[0] == "block_list" {
 					decoded, _ := decodeURLComponent(parts[1])
@@ -406,14 +406,14 @@ func TestUploadFile_BlockListMD5(t *testing.T) {
 				"return_type": 1
 			}`))
 		case "upload":
-			w.Write([]byte(fmt.Sprintf(`{"errno": 0, "md5": "%s"}`, contentMD5)))
+			fmt.Fprintf(w, `{"errno": 0, "md5": "%s"}`, contentMD5)
 		case "create":
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"fs_id": 333,
 				"path": "/apps/test/md5.txt",
 				"md5": "%s"
-			}`, contentMD5)))
+			}`, contentMD5)
 		}
 	}))
 	defer ts.Close()
@@ -500,7 +500,7 @@ func TestUploadFile_CreateFileError(t *testing.T) {
 				"return_type": 1
 			}`))
 		case "upload":
-			w.Write([]byte(fmt.Sprintf(`{"errno": 0, "md5": "%s"}`, contentMD5)))
+			fmt.Fprintf(w, `{"errno": 0, "md5": "%s"}`, contentMD5)
 		case "create":
 			// Always return error
 			w.Write([]byte(`{"errno": -1, "errmsg": "create failed"}`))

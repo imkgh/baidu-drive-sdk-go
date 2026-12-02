@@ -168,7 +168,6 @@ func TestNormalizeConfigRejectsInvalidInput(t *testing.T) {
 		{name: "store key too long", edit: func(c *Config) { c.StoreKey = strings.Repeat("a", 257) }, want: "StoreKey"},
 	}
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			cfg := valid
@@ -190,7 +189,8 @@ func TestNormalizeConfigContext(t *testing.T) {
 		RedirectURI: "http://127.0.0.1:18790/oauth/callback",
 		Store:       NewMemoryStore(),
 	}
-	if _, err := normalizeConfig(nil, cfg); err == nil || !strings.Contains(err.Error(), "context") {
+	var nilCtx context.Context
+	if _, err := normalizeConfig(nilCtx, cfg); err == nil || !strings.Contains(err.Error(), "context") {
 		t.Fatalf("nil context error = %v", err)
 	}
 	cancelled, cancel := context.WithCancel(context.Background())

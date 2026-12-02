@@ -379,6 +379,8 @@ type callbackServer struct {
 }
 
 func startCallbackServer(ctx context.Context, cfg normalizedConfig, expectedState string, startedAt time.Time) (*callbackServer, error) {
+	_ = startedAt
+
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

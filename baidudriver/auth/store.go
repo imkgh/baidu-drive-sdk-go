@@ -21,7 +21,7 @@ type Credential struct {
 	AccessToken     string    `json:"access_token"`
 	RefreshToken    string    `json:"refresh_token,omitempty"`
 	ExpiresIn       int64     `json:"expires_in,omitempty"`
-	ExpiresAt       time.Time `json:"expires_at,omitempty"`
+	ExpiresAt       time.Time `json:"expires_at,omitzero"`
 	Scope           string    `json:"scope,omitempty"`
 	RequestedScope  string    `json:"requested_scope,omitempty"`
 	AuthorizedPaths []string  `json:"authorized_paths,omitempty"`

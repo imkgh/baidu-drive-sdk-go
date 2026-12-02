@@ -153,7 +153,6 @@ func TestCallbackHandlerInvalidRequestDoesNotConsumeSession(t *testing.T) {
 		{name: "oversized query", method: http.MethodGet, rawQuery: "state=expected-state&code=code&padding=" + strings.Repeat("x", maxCallbackQueryLength), host: "127.0.0.1:18801", wantStatus: http.StatusRequestURITooLong},
 	}
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			server, handler, redirectURL := callbackFixture(t, state)
@@ -210,7 +209,7 @@ func TestCallbackHandlerConcurrentReplayAllowsExactlyOne(t *testing.T) {
 	start := make(chan struct{})
 	statuses := make(chan int, 2)
 	var wg sync.WaitGroup
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -432,7 +431,9 @@ func TestSessionCachedWaitHonorsContextAndNilReceiver(t *testing.T) {
 		t.Fatal("nil Session.Wait unexpectedly succeeded")
 	}
 	session := &Session{cached: &Credential{AccessToken: "token"}, config: normalizedConfig{}}
-	if _, err := session.Wait(nil); err == nil {
+
+	var nilCtx context.Context
+	if _, err := session.Wait(nilCtx); err == nil {
 		t.Fatal("Wait(nil context) unexpectedly succeeded")
 	}
 	cancelled, cancel := context.WithCancel(context.Background())

@@ -20,7 +20,7 @@ func TestDownloadFile_Success(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 123,
@@ -30,7 +30,7 @@ func TestDownloadFile_Success(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download?param=1"
 				}]
-			}`, len(fileContent), serverURL)))
+			}`, len(fileContent), serverURL)
 			return
 		}
 
@@ -127,7 +127,7 @@ func TestDownloadFile_MetaRetry(t *testing.T) {
 				w.Write([]byte(`{"errno": -1, "errmsg": "server busy"}`))
 				return
 			}
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 456,
@@ -137,7 +137,7 @@ func TestDownloadFile_MetaRetry(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, len(fileContent), serverURL)))
+			}`, len(fileContent), serverURL)
 			return
 		}
 		w.Write([]byte(fileContent))
@@ -175,7 +175,7 @@ func TestDownloadFile_DownloadRetry(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 789,
@@ -185,7 +185,7 @@ func TestDownloadFile_DownloadRetry(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, len(fileContent), serverURL)))
+			}`, len(fileContent), serverURL)
 			return
 		}
 
@@ -237,7 +237,7 @@ func TestDownloadFile_ToWriter(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 100,
@@ -247,7 +247,7 @@ func TestDownloadFile_ToWriter(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, len(fileContent), serverURL)))
+			}`, len(fileContent), serverURL)
 			return
 		}
 		w.Write([]byte(fileContent))
@@ -323,7 +323,7 @@ func TestDownloadFile_DownloadAllFail(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 222,
@@ -333,7 +333,7 @@ func TestDownloadFile_DownloadAllFail(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, serverURL)))
+			}`, serverURL)
 			return
 		}
 		if r.URL.Path == "/download" {
@@ -376,7 +376,7 @@ func TestDownloadFile_WriteCopyError(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 333,
@@ -386,7 +386,7 @@ func TestDownloadFile_WriteCopyError(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, serverURL)))
+			}`, serverURL)
 			return
 		}
 		if r.URL.Path == "/download" {
@@ -510,7 +510,7 @@ func TestDownloadFile_CreateFileError(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 777,
@@ -520,7 +520,7 @@ func TestDownloadFile_CreateFileError(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, len(fileContent), serverURL)))
+			}`, len(fileContent), serverURL)
 			return
 		}
 		if r.URL.Path == "/download" {
@@ -556,7 +556,7 @@ func TestDownloadFile_NoContentLength(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Query().Get("method")
 		if method == "filemetas" {
-			w.Write([]byte(fmt.Sprintf(`{
+			fmt.Fprintf(w, `{
 				"errno": 0,
 				"list": [{
 					"fs_id": 666,
@@ -566,7 +566,7 @@ func TestDownloadFile_NoContentLength(t *testing.T) {
 					"md5": "test-md5",
 					"dlink": "%s/download"
 				}]
-			}`, len(fileContent), serverURL)))
+			}`, len(fileContent), serverURL)
 			return
 		}
 		if r.URL.Path == "/download" {

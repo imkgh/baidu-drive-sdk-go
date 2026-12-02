@@ -19,8 +19,8 @@ func BenchmarkSceneListDirLoopback(b *testing.B) {
 	ctx := context.Background()
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+
+	for b.Loop() {
 		if _, err := sc.ListDir(ctx, "/bench", &ListDirOptions{Limit: 20}); err != nil {
 			b.Fatal(err)
 		}
@@ -48,8 +48,8 @@ func BenchmarkSceneSearchLoopback(b *testing.B) {
 	}
 
 	b.ReportAllocs()
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+
+	for b.Loop() {
 		if _, err := sc.Search(ctx, params); err != nil {
 			b.Fatal(err)
 		}

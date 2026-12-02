@@ -9,7 +9,7 @@ import (
 // 如果 context 被取消，立即返回。
 func retry(ctx context.Context, maxAttempts int, fn func() error) error {
 	var lastErr error
-	for i := 0; i < maxAttempts; i++ {
+	for i := range maxAttempts {
 		lastErr = fn()
 		if lastErr == nil {
 			return nil

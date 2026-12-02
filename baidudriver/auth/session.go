@@ -116,6 +116,25 @@ func Begin(ctx context.Context, cfg Config) (*Session, error) {
 		return nil, fmt.Errorf("baidupan auth: load stored credential: %w", err)
 	}
 
+	if credential != nil && strings.TrimSpace(credential.RefreshToken) != "" {
+		if strings.TrimSpace(credential.AccessToken) != "" && credentialScopeMatches(credential, normalized.scope) {
+			refreshed, refreshErr := refreshCredential(ctx, normalized, credential)
+			if refreshErr == nil {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				if err := normalized.store.Save(ctx, normalized.storeKey, refreshed); err != nil {
+					return nil, fmt.Errorf("baidupan auth: persist refreshed credential: %w", err)
+				}
+				return &Session{config: normalized, cached: refreshed, startedAt: beginStarted, RedirectURI: normalized.redirectURI}, nil
+			}
+			var tokenErr *TokenError
+			if !errors.As(refreshErr, &tokenErr) || !tokenErr.rejected {
+				return nil, refreshErr
+			}
+		}
+	}
+
 	state, err := randomURLSafe(32)
 	if err != nil {
 		return nil, fmt.Errorf("baidupan auth: generate state: %w", err)
@@ -276,6 +295,14 @@ func credentialUsable(credential *Credential, requiredScope string, skew time.Du
 	if !credential.ExpiresAt.After(now.Add(skew)) {
 		return false
 	}
+	return credentialScopeMatches(credential, requiredScope)
+}
+
+func credentialScopeMatches(credential *Credential, requiredScope string) bool {
+	if credential == nil {
+		return false
+	}
+
 	required := scopeSet(requiredScope)
 	if len(required) == 0 {
 		return true
